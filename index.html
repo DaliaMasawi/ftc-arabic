@@ -9,6 +9,7 @@ article{padding:14px 18px;border-radius:18px;margin:16px 0;background:white;bord
 @media(max-width:600px){header{padding:10px 3%}nav a,.row span{display:none}#grid{grid-template-columns:1fr;gap:7px}#grid button{padding:9px 13px;font-size:15px}#grid small{display:inline;margin-left:9px}#home{padding-top:20px}p{font-size:14px;margin-bottom:14px}footer small{font-size:11px}}
 #tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px 2%;background:#edf6f3;font-size:13px}#tools button{padding:3px 11px;border-radius:9px}#status{font-size:12px;color:#315954}#tools button:disabled{cursor:default}dialog{border:1px solid #ccdfd9;border-radius:18px;color:inherit;width:min(470px,92%);max-height:80dvh}dialog::backdrop{background:#07252088}dialog button{margin:5px}#catalog button{text-align:right;display:block;width:97%;font-size:14px}#catalog input{width:100%;border:1px solid #ddd;border-radius:10px}#catalog>div{max-height:45vh;overflow:auto}article div{white-space:pre-line}#home{padding-top:clamp(16px,4vh,55px)}@media(max-width:480px){header{font-size:14px}header button{padding:6px}#tools{gap:5px}footer{padding:6px 0}article{font-size:15px}#home svg{height:55px}#grid button:after{display:none}}
 #tools{gap:6px}#tools button{font-size:13px}#home{padding-top:clamp(12px,4vh,48px)}.explanation{padding:10px 14px;background:#f2f7fa;border-radius:10px;margin-top:10px}article:not(.user){width:100%;max-width:100%;box-shadow:0 5px 20px #073a3406}article strong{margin-bottom:7px}article a{border:1px solid #ddf2eb}article .actions{margin-top:13px;display:flex;gap:9px;border-top:1px solid #e6eeec;padding-top:9px;flex-wrap:wrap}article .actions button{font-size:13px;padding:3px 10px;border-radius:9px}article .actions a{margin:0;font-size:13px;background:none;border:none}#tools #status{font-size:11px}#home a{font-size:14px;display:inline-block;padding:6px 10px}#catalog{width:min(620px,94%)}#catalog input{margin:9px 0}#catalog button{margin:4px 0;width:100%}#catalog>button{width:auto}#catalog>div{max-height:54dvh}#more button{line-height:1.5}#home p{margin-bottom:14px}.user{white-space:pre-wrap}footer small{line-height:1.55}@media(max-width:550px){#tools #status{display:none}#tools #status.loading{display:block}#tools button{font-size:12px;padding:3px 8px}article{padding:12px}#home a{font-size:13px}#grid small{display:none}#home svg{height:46px}}
+@media(max-height:800px){#home svg{height:46px}#home{padding:12px 0 2px}#grid button{padding:10px 15px}#home h1{font-size:27px}}
 </style>
 <header><div class="row"><b dir="ltr">FTC</b><strong>مساعد الدليل <span>العربي</span></strong></div><nav><a target="_blank" rel="noopener" href="https://ftc-resources.firstinspires.org/ftc/game">الدليل الرسمي ↗</a><button id="reset">＋ محادثة جديدة</button></nav></header>
 <div id="tools"><button id="directory">القواعد</button><button id="qa">توضيحات اللجنة</button><button id="ai">الذكاء الاصطناعي</button><span id="status" role="status">البحث المحلي جاهز</span></div>
@@ -246,13 +247,14 @@ function drive(q,raw,history){
  for(const m of words.matchAll(/(?:^| |و)(\d{1,2})\s*(?:(?:dc|more|اضافيه|من|عدد|عددها)\s+)*(محركات|محرك|موتور|مواتير|موتر|motors?|سيرفو|سرفو|مؤازر|servos?)/g)){
  amounts[/سيرفو|سرفو|مؤازر|servo/.test(m[2])?1:0].push(+m[1])
  }
- const plus=/اضف|اضيف|نضيف|زدنا|زياده|اضافي|اكثر|ثانيه|بديل|مختلف|more|additional|swap/.test(q)||raw.includes('+')
+ const plus=/اضف|اضيف|نضيف|زدنا|نزيد|زياده|اضافي|اكثر|ثانيه|بديل|مختلف|more|additional|swap/.test(q)||raw.includes('+')
  let split=Array.from(words.matchAll(/(?:^| |و)(\d{1,2})\s*ل(?:لذراع|لسحب|لحركه|لرفع|لقاعده|لعجلات|لدفع|لمشي)/g))
  if(split.length&&amounts[0].length&&!amounts[1].length)amounts[0].push(...split.map(m=>Number(m[1])))
  if(plus&&history?.counts&&/^(طيب|و?لو|و?اذا|و?نضيف|زدنا|what if)/.test(q)&&!/(عندنا|لدينا|عندي)/.test(q)){
   for(let i=0;i<2;i++)if(history.counts[i]!=null)amounts[i].unshift(history.counts[i])
  }
  if(!amounts.flat().length)return
+ if(/(\d+[.٫]\d+)|(?:\d+)\s*[-+–]\s*\d+/.test(raw))return pack('أحتاج عددًا محددًا','اكتب عدد كل فئة على حدة، مثل 6 محركات و7 سيرفو. وللآليات الإضافية اذكر عدد المحركات المختلفة فيها.',['R503','I302'])
  if(/(او |بدل |بدلا|نفس المحرك|نفس المواتير|نفس السيرفو|صيانه|مطابق)/.test(q)||amounts.some(a=>a.length>1)&&!plus&&!split.length&&!/للحركه|للذراع|للدفع|للسحب/.test(q))return pack('هل القطع نفسها أم قطع إضافية؟',docs.I302+' حد كل فئة 8. اكتب عدد المحركات المختلفة وعدد السيرفو المختلفة عبر جميع التكوينات.',['R503','I302','I303'])
  let counts=amounts.map(a=>a.length?a.reduce((n,x)=>n+x,0):null)
  let fail=counts.some(n=>n>8)
@@ -288,8 +290,12 @@ function scenarios(raw,q,refs,h){
  if(n&&+n[1]<=100)return pack('نقاط الانقلابات',n[1]+' × 20 = '+(+n[1]*20)+' نقطة للانقلابات المستوفية فقط، قبل بقية الإنجازات أو المخالفات.',['91','87','QA54'])
  }
  if(/ملف|صفحه|portfolio|ميجا|ميغا/.test(q)&&/(بدون (ال)?غلاف|غير (ال)?غلاف|محتوي)/.test(q)&&/(1[6-9]|[2-9]\d)\s*صفح/.test(q))return pack('عدد صفحات المحتوى يتجاوز الحد',docs.A201,['A201'])
+ if(/تثبيت|نثبت الخصم|نحاصر الخصم|نحشر الخصم/.test(q)&&/خصم|منافس|ثوان|ثانيه/.test(q)){
+ let secs=q.match(/(\d+)\s*(?:ثوان|ثانيه)/)
+ return pack('تثبيت المنافس', (secs&&+secs[1]>3?'هذه المدة تتجاوز الحد. ':'')+docs.G421,['G421','QA42'])
+ }
  if(refs.includes('R503')&&h.counts&&/^(و?لو|طيب|و?اذا|و?نضيف|زدنا)/.test(q)&&/\d/.test(q)&&!/(محرك|موتور|مواتير|سيرفو|servo|motor)/.test(q)){
- if(!/اضف|نضيف|زدنا|زياده/.test(q))return
+ if(!/اضف|نضيف|زدنا|نزيد|زياده/.test(q))return
  let a=h.counts.map((n,i)=>n!=null?i:null).filter(n=>n!=null)
  if(a.length!==1)return pack('إضافة محركات أم سيرفو؟','لكل فئة حد مستقل. اكتب العدد ونوع القطع الإضافية حتى أحسب المجموع.',['R503','I302'])
  return drive(q+' '+(a[0]?'سيرفو':'محركات'),raw,h)
@@ -433,7 +439,11 @@ function controls(box,refs){
  let actions=add(box,'div','');actions.className='actions'
  let copy=add(actions,'button','نسخ الإجابة')
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(text+'\n'+Array.from(box.querySelectorAll('a')).map(x=>x.href).join('\n'));copy.textContent='تم النسخ'}catch{let range=document.createRange();range.selectNodeContents(box);getSelection().removeAllRanges();getSelection().addRange(range);copy.textContent='حدّدنا النص للنسخ'}}
- if(engine&&enabled&&refs.length&&refs[0]!=='board'){
+ const example=examples[refs[0]]||({QA47:examples.QA21,QA52:examples.QA21,QA3:examples.G407,QA11:examples.G426,I302:examples.R503})[refs[0]]
+ if(example){
+  let showExample=add(actions,'button','اشرحها بمثال')
+  showExample.onclick=()=>appendExample(box,showExample,example)
+ }else if(engine&&enabled&&refs.length&&refs[0]!=='board'){
   let explainBtn=add(actions,'button','اشرحها لي')
   explainBtn.onclick=()=>explain(box,explainBtn,question,refs)
  }
@@ -443,7 +453,7 @@ function controls(box,refs){
 }
 async function ask(question){
  if(!question.trim()||busy)return
- const ticket=epoch;try{await processQuestion(question)}catch{if(ticket===epoch)add(chat,'article','تعذرت معالجة السؤال. جرّب رقم القاعدة أو صياغة أقصر.')}finally{if(ticket===epoch){busy=false;$('form button').disabled=false}}
+ const ticket=epoch;try{await processQuestion(question)}catch{if(ticket===epoch)add(chat,'article','تعذرت معالجة السؤال. جرّب رقم القاعدة أو صياغة أقصر.')}finally{if(ticket===epoch){busy=false;$('form button').disabled=false;const item=chat.lastElementChild;if(item&&item.clientHeight>$('main').clientHeight-70)item.scrollIntoView({block:'start'})}}
 }
 async function processQuestion(question){
  if(!question.trim()||busy)return
@@ -512,7 +522,7 @@ async function processQuestion(question){
 }
 [['6 محركات و7 سيرفو، ولو أضفنا 3 محركات في آلية بديلة؟'],['هل يُحتسب انقلاب الخلية بعد الصافرة؟'],['هل يُقبل ملف الإنجاز من 16 صفحة مع الغلاف؟'],['هل يكفي تحديد التمدد بالكود؟']].map(a=>[null,a[0]]).forEach((c,i)=>{let b=add($('#grid'),'button','');add(b,'small',['حساب المحركات','تسجيل النقاط','الجوائز والتحكيم','تصميم الروبوت'][i]);b.append(c[1]);b.onclick=()=>ask(c[1])})
 $('form').onsubmit=e=>{e.preventDefault();ask(input.value)}
-$('#reset').onclick=()=>{epoch++;context=null;if(busy)engine?.interruptGenerate();busy=false;$('form button').disabled=false;previous=last='';input.value='';chat.replaceChildren();more.replaceChildren();$('#home').hidden=false;input.focus()}
+$('#reset').onclick=()=>{epoch++;context=null;if(busy)engine?.interruptGenerate();busy=false;$('form button').disabled=false;previous=last='';input.value='';chat.replaceChildren();more.replaceChildren();$('#home').hidden=false;$('main').scrollTop=0;input.focus({preventScroll:true})}
 function openDirectory(useQA){
  qaMode=useQA;$('#catalog strong').textContent=useQA?'توضيحات اللجنة · '+qaMap.size+' إجابة مفهرسة':'فهرس القواعد · TU13'
  $('#catalog input').value='';$('#catalog input').placeholder=useQA?'ابحث مثلًا عن QA54 أو الرحيق':'ابحث عن قاعدة أو موضوع'
@@ -538,6 +548,26 @@ function renderList(){
 }
 $('#directory').onclick=()=>openDirectory(false)
 $('#catalog input').oninput=renderList
+const examples={
+ R503:'تخيّلوا أن القاعدة فيها 4 محركات والذراع فيها محركان، ثم جهزتم آلية بديلة فيها 3 محركات مختلفة. المجموع 9، حتى لو بدّلتم الآليتين بين المباريات. أما إذا نقلتم نفس المحركين للآلية الثانية ولم تضيفوا محركات جديدة، فيظل العدد 6. يُحسب السيرفو بشكل مستقل.',
+ QA54:'تخيّل أن آخر كرة كانت في طريقها للخلية لحظة الصافرة، ثم قلبت الخلية بعدها. يمكن احتساب الانقلاب إذا تحقق الانتقال ولامس المخمّد الإطار. المهم ما كان يحدث عند الصفر، وليس صوت الصافرة وحده.',
+ QA44:'لو برمجت الذراع لتقف عند 29 بوصة لكن تقدر ترفعها ميكانيكيًا أكثر من ذلك، فالبرنامج وحده لا يحقق الشرط. افحص أقصى مدى فعلي للحركة.',
+ A201:'غلاف يحمل رقم الفريق + 15 صفحة محتوى = 16 صفحة إجمالًا. إذا أضفت صفحة صور بعد صفحات المحتوى الـ15 فهي خارج الحد. عند التسليم الإلكتروني حجم 14.9 ميغابايت يحقق شرط الحجم، أما 15.0 فلا.',
+ QA21:'لو ابتعد الروبوت ثم رجع ولمس الجدار عند نهاية AUTO، لا يحصل على نقاط المغادرة. وإذا توقف قبل الجدار ولم يلمسه إلا من خلال كرة، فهذا التلامس غير المباشر لا يمنعها بحد ذاته.',
+ G407:'إذا كان الروبوت يسيطر على أربع كرات وعلقت خامسة تحته، فقد أصبحت خمسًا. يختلف هذا عن ملامسة عابرة لا تتحقق فيها السيطرة.',
+ G426:'إذا قلب تحالفكم خليته مرتين قبل الدقيقة الأخيرة، يُتاح إدخال قطعتين من الرحيق. عند بقاء 60 ثانية أو أقل يصبح إدخال بقية القطع متاحًا مع احترام شروط التحميل.',
+ '88':'إذا كانت أعلى كرة رحيق حمراء وأدناها زرقاء وداخل الزهرة ثلاثة عناصر مستوفية، يكسب الأحمر 6 نقاط للعناصر ويكسب الأزرق 5 نقاط لمكافأة الرحيق السفلي.',
+ A205:'إذا خُصصت عشر دقائق للمقابلة وأنهيتم العرض في أربع دقائق، يتبقى ست دقائق لأسئلة اللجنة. لا يلزم إكمال الدقائق الخمس.',
+ R102:'افحصوا الروبوت في وضعيته الساكنة عند البداية. قياس الذراع بعد فتحها يخص حدود التمدد. وللبطولات السعودية تأكدوا أولًا من المنظّم بسبب اختلاف القياس المنشور محليًا.',
+ I303:'تبديل ملصق دون تغيير الحجم أو السلامة لا يتطلب عادةً فحصًا جديدًا. إضافة آلية غير مفحوصة قد تغير الأبعاد تستدعي مراجعة المفتش قبل اللعب.',
+ T301:'إذا لديكم اعتراض في التصفيات، يذهب ممثل طالب إلى منطقة الأسئلة ضمن المهلة ويمكن أن يرافقه ممثل واحد. جهّزوا رقم المباراة والقاعدة التي تريدون الاستفسار عنها.',
+ '85':'زمن اللعب الفعلي 150 ثانية. توجد 8 ثوانٍ إضافية للانتقال بين الفترتين، لذلك لا تعتبروا فترة الانتقال جزءًا من التحكم اليدوي.'
+}
+function appendExample(box,btn,body){
+ const part=add(box,'div','');part.className='explanation'
+ add(part,'small','مثال للتوضيح');add(part,'div',body)
+ btn.remove();part.scrollIntoView({block:'nearest'})
+}
 async function explain(box,button,question,refs){
  if(busy)return
  const ticket=epoch
