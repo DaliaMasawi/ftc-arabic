@@ -591,6 +591,85 @@ function programQuestion(q,h,cat){
  if(short&&h?.interval)return programQuestion('اعمارهم '+h.interval.join(' و '),null,cat)
 }
 
+function schoolTeam(q,h,cat){
+ const info=(title,body,refs,next=[])=>({...pack(title,body,refs,next),section:'المشاركة'})
+ const reg=byId('register'),pay=byId('payment')
+ const fee=/رسوم|تكلفه الاشتراك|سعر التسجيل|بكم التسجيل|fees|كم ندفع/.test(q)
+ const category=cat||h?.cat
+ if(h?.intent==='scoreChoice'&&cat&&q.split(' ').length<=3&&!/ملف|وقت|رسوم|تسجيل|عمر/.test(q))q='كيف نحسب نقاط'
+ if(/نسجل هدف|اسجل هدف|تسجيل هدف|احسب.*نقاط|نحسب.*نقاط|احتساب النقاط|كيف.*(نجمع|نجيب|نسجل).*نقاط|how (to|do we) score/.test(q)&&!/ورقه|جدول|ترتيب|انقلاب|رحيق|لقاح|زهر/.test(q)){
+  if(category==='FU')return {...info('احتساب نقاط المستقبل','راجع شروط كل مهمة في كتاب القواعد. بعد التجربة، سجّل نتيجة كل مهمة في خانتها بورقة النقاط واجمع القيم حسب الورقة. أرسل اسم المهمة أو رقمها لتحديد ما تريد مراجعته.',['FU9','FU0'],['ملفات المستقبل']),cat:category}
+  if(category==='FO')return {...info('احتساب نقاط المؤسسين','افتح قواعد لعبة الروبوت وحدّد المهمة. راجع وضع النموذج المطلوب عند التقييم، ثم طابق النتيجة مع شروط النقاط الخاصة بالمهمة. دوّن نتيجة كل مهمة قبل الجمع.',['FO1'],['ملفات المؤسسين']),cat:category}
+  if(category==='EX')return byId('filesEX')
+  if(!category)return {...info('أي فئة تقصد لحساب النقاط؟','تختلف طريقة التقييم بين الفئات. اختر الفئة لعرض مرجعها.',[],['كيف نحسب نقاط المستقبل؟','كيف نحسب نقاط المؤسسين؟','كيف نحسب نقاط FTC؟']),intent:'scoreChoice'}
+  return {...pack('احتساب النقاط',docs['91'],['91','87','89','90']),cat:'SA'}
+ }
+ const how=/كيف.*(سجل|تسجيل|اشارك|نشارك)|طريقه التسجيل|خطوات التسجيل|رابط التسجيل|اسجل|نسجل|registration|register/.test(q)
+ if(/بدون (مدرسه|كوتش|مدرب|فريق)|ما (عندي|عندنا) (مدرسه|مدرب|فريق)|تسجيل فردي|اسجل (لوحدي|لحالي|فردي|بنفسي)|اشارك (لوحدي|لحالي|فردي)|فريق مستقل/.test(q)&&!/مقابله|تحكيم|ملعب|قياده/.test(q))
+  return info('المشاركة من دون فريق أو مدرسة','نموذج التسجيل السريع يطلب بيانات المدرب وخطاب اعتماد من المدرسة وأسماء 4 إلى 8 طلاب. إذا ما عندك فريق، اسأل منسّق الأنشطة في مدرستك عن فريق قائم. للفرق المستقلة أو من لا تتوفر لهم مدرسة أو مدرب، تواصل مع المنظّم للتأكد من وجود مسار مناسب قبل التسجيل. لا أقدر أؤكد قبول الاستثناء.',['REG','letter','contact'],['كيف أسجّل فريقي؟','ما العمر المناسب لكل فئة؟'])
+ if(/حاله (التسجيل|الطلب)|تم التسجيل|تاكد.*تسجي|اعرف.*مسجل|هل فريقي مسجل|تسجيلي (مقبول|اكتمل)|تاكيد التسجيل|تسجلنا|مسجلين ولا|انقبلنا|تسجيلنا تم/.test(q)){
+  return info('متابعة تسجيل الفريق','افتح «فرقي» بحساب المدرب المسؤول. ابحث عن اسم الفريق والفئة، ثم راجع أي إشعار تأكيد أو طلب استكمال. إذا بقيت الحالة غير واضحة تواصل مع المنظّم باسم الفريق والفئة والمدينة. لا أستطيع الاطلاع على حسابك أو تأكيد القبول من المحادثة.',['teams','contact'],['وش البيانات المطلوبة للطلاب؟'])
+ }
+ if(/نبدا من الصفر|اول مره (نشارك|اشارك)|كيف (ابدا|نبدا) (في |ب)?(فيرست|المسابقه)|فريق جديد من الصفر/.test(q)&&!/روبوت|برمج|حلبه/.test(q))
+  return info('أول مشاركة في فيرست','١. حدّد أصغر عمر وأكبر عمر في الفريق لاختيار فئة تناسب الجميع.\n٢. راجعوا أدوات الفئة مع المدرسة، ثم جهّزوا بيانات المدرب وخطاب اعتماده.\n٣. راجعوا العدد وأكملوا التسجيل.\n٤. افتحوا دليل الفئة واختاروا مهمة واحدة لتجربتها في الاجتماع الأول.\n\nاكتب مثلًا «فريقنا 6 طلاب أعمارهم من 10 إلى 14 سنة».',['REG','letter','training'],['ما العمر المناسب لكل فئة؟','كيف أسجّل فريقي؟','أين أجد دليل فئتي؟'])
+ if(/السنه الجايه|الموسم الجاي|الموسم القادم|العام القادم|next season|next year/.test(q)&&/عمر|سنه|تسجيل|شارك|age/.test(q))
+  return info('المشاركة في الموسم القادم','الأعمار التالية تخص الموسم الحالي فقط. راجع شروط الموسم القادم وتاريخ احتساب العمر عند إعلانها قبل اعتماد أهلية الفريق.\n'+ages,['EX','FO','FU','SA','contact'])
+ if(/ملف|دليل|كتاب/.test(q)&&cat==='FU'&&/ورقه النقاط|سكور شيت|score ?sheet/.test(q))return byId('filesFU')
+ if(/مقابله|منطقه القياده|طاقم|حكام|مباراه|محرك|سيرفو|بطاري|فريقين|نقسم|تقسيم|اعتراض|نقاط/.test(q))return
+ const old=h?.profile
+ const lastCount=old?.members??h?.members
+ const numbers='صفر واحد اثنين ثلاثه اربعه خمسه سته سبعه ثمانيه تسعه عشره احدعش اثنعش ثلاثطعش اربعطعش خمسطعش ستطعش سبعطعش ثمنطعش تسعطعش عشرين'.split(' ')
+ const dict={واحده:1,اثنان:2,اثنتين:2,اتنين:2,ثلاث:3,اربع:4,خمس:5,ست:6,سبع:7,ثمان:8,ثمانيه:8,تسع:9,عشر:10,حدعش:11,احدعشر:11,اثناعش:12,اثناعشر:12,اثنعشر:12,تلاتطعش:13,ثلاثتعش:13,اربعتعش:14,خمستعش:15,ستعش:16,سبعتعش:17,ثمانطعش:18,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
+ const toNum=w=>Object.hasOwn(dict,w)?dict[w]:numbers.indexOf(w)
+ const parsed=q.replace(/(احد|اثنا|اثني|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه) عشر(?:ه)?/g,(_,w)=>String(10+({احد:1,اثنا:2,اثني:2}[w]||toNum(w)))).split(' ').map(w=>toNum(w)>=0?String(toNum(w)):w.startsWith('و')&&toNum(w.slice(1))>=0?'و '+toNum(w.slice(1)):w).join(' ').replace(/(\d+) (?:سنوات|سنه|years old) (?=(?:الي|حتي|و|to) *\d)/g,'$1 ')
+ if(old?.values&&lastCount!=null&&/^(?:طيب |لو |اذا |و)*صار +\d+$/.test(parsed))return {...info('تقصد العمر أو عدد الطلاب؟','اكتب «عددنا '+parsed.split(' ').pop()+'» لتغيير العدد، أو «عمرهم '+parsed.split(' ').pop()+'» لتغيير العمر.',['REG']),members:lastCount,profile:old}
+ const delta=parsed.match(/^(?:طيب |لو |اذا |و|و |ممكن )*(ضفنا|اضفنا|زدنا|زودنا|انضم|نضيف|اضيف|شلت|شلنا|انسحب|طلع|نقصنا|خرج|نشيل) *(?:طالب |طالبه |عضو |منهم |معنا |لنا )?(\d{1,2})(?: |$)/)
+ let members=parsed.match(/(?:^| )(\d{1,2}) *(?:طلاب|طالبات|طالب|طالبه|اشخاص|اعضاء|بنات|اولاد|students?|members?)(?: |$)/)?.[1]??parsed.match(/(?:عددنا|عددهم|عدد الطلاب|عدد الاعضاء) *(\d{1,2})(?: |$)/)?.[1]
+ const edit= /^(?:طيب |و|و |لو |لا |اقصد |قصدي |اذا )*(?:عددنا|عددهم|احنا|حنا|صرنا|كنا|بدالهم) *(\d{1,2})(?: بس| فقط)?$/.exec(parsed)
+ if(edit&&lastCount!=null)members=edit[1]
+ if(members!=null)members=+members
+ const mod=delta&&lastCount!=null&&!/مدرب|كوتش|مرشد/.test(parsed)
+ if(mod){
+  members=lastCount+(/شلت|شلنا|انسحب|طلع|نقصنا|خرج|نشيل/.test(delta[1])?-1:1)*Number(delta[2])
+  if(members<0)return {...info('كم طالبًا بقي في الفريق؟','عدد المنسحبين أكبر من العدد السابق. اكتب العدد الحالي للطلاب فقط.',['REG']),members:lastCount,profile:old}
+ }
+ const tag=parsed.match(/(?:اعمار\S*|عمر\S*|سنهم|ages?|aged) *(?:من |بين |هي |حوالي )?((?:و?\d{1,2})(?:(?: +الي +| +و *| +ل *| +حتي +| +to +| +)\d{1,2})*)\b/)
+ const range=parsed.match(/(?:^| )(?:من |بين )(\d{1,2}) *(?:الي|حتي|و|ل) *(\d{1,2}) *(?:سنوات|سنه|years)/)
+ const years=parsed.match(/(?:^| )(\d{1,2}) *(?:سنه|سنوات|years old)(?: |$)/)
+ let values=tag?tag[1].match(/\d+/g).map(Number):range?[+range[1],+range[2]]:years?[+years[1]]:null
+ if(/(نص|شهر|شهور|نصف)/.test(parsed)&&values)return info('العمر عند موعد الأهلية','أحتاج العمر بالسنوات المكتملة في تاريخ احتساب العمر الذي يحدده المنظّم. لا تقرّب العمر إلى السنة التالية، ولا ترسل تاريخ ميلاد الطالب هنا.\n'+ages,['REG','contact'])
+ const correction=/^(طيب|و|اذا|لا |اقصد|قصدي|لو |تصحيح|اعمارهم|عمرهم|اعمارنا|عددنا|عددهم)/.test(q)
+ const follow=old&&cat&&q.split(' ').length<=3&&!/كم|وقت|مده|سعر|رسوم|طريقه|كيف|وين|رابط|متجر|برنامج|قطع|متي|روبوت|عدد/.test(q)&&!/ملف|دليل|موسم|تسجيل|تحدي|شراء|حلبه|اشرح/.test(q)
+ const both=/اعمار|عمر|سنوات|age/.test(q)&&/كم طالب|عدد الطلاب|عدد الاعضاء|عدد اعضاء|كم عضو|كم شخص|حجم الفريق/.test(q)
+ const wordAge=values&&parsed!==q
+ const compound=members!=null&&values||values&&fee||both||mod||edit&&lastCount!=null||follow||old&&correction&&(members!=null||values)||wordAge||members!=null&&parsed!==q
+ if(!compound){
+  if(how&&fee)return {...reg,title:'التسجيل والرسوم',body:pay.body+'\n\n'+reg.body,refs:[...new Set([...reg.refs,...pay.refs])]}
+  if(fee)return pay
+  return
+ }
+ const reuse=old&&(correction||mod||follow||edit)
+ if(reuse){members??=old.members;values??=old.values;cat||=old.cat}
+ if(mod&&!old&&h?.years){values=[h.years];cat||=h.target}
+ const lines=[],refs=['REG'],next=[],available=values?cats.filter(k=>values.every(v=>v>=ageRanges[k][0]&&v<=ageRanges[k][1])):cats
+ if(members!=null){
+  lines.push('عدد الطلاب '+members+' من أصل 4 إلى 8. '+(members===3?'تحتاجون إلى عضو إضافي.':members<4?'ينقصكم '+(4-members)+' للوصول إلى الحد الأدنى.':members>8?'العدد يتجاوز حد التسجيل بـ '+(members-8)+'.':'العدد مناسب للتسجيل المحلي.'))
+  if(members>8)next.push('هل نقدر نقسمهم فريقين؟')
+ }else if(both)lines.push(groupSize)
+ if(values){
+  const lo=Math.min(...values),hi=Math.max(...values)
+  lines.push((lo===hi?'العمر '+lo:'أعمار الفريق من '+lo+' إلى '+hi)+' سنة. '+(cat?(available.includes(cat)?'جميع الأعمار ضمن نطاق ':'بعض الأعمار خارج نطاق ')+titleCat[cat]+'. ':'')+(available.length?'الفئات التي تناسب جميع الأعمار المذكورة هي '+available.map(k=>titleCat[k]).join('، ')+'.':'لا توجد فئة واحدة تشمل جميع الأعمار المذكورة.')+' تحقّق من تاريخ احتساب العمر مع المنظّم.')
+  refs.push(...new Set([...(cat?[cat]:[]),...available]))
+  if(!available.length)refs.push('contact')
+ }else if(both)lines.push(cat?titleCat[cat]+' من '+ageRanges[cat][0]+' إلى '+ageRanges[cat][1]+' سنة.':ages)
+ if(mod&&old?.values&&!tag)lines.push('الحساب يفترض أن الأعمار ما تغيّرت. إذا تغيّرت، اكتب أصغر وأكبر عمر بعد تعديل الفريق.')
+ if(cat)refs.push(cat)
+ if(fee){lines.push(pay.body);refs.push('contact','store')}
+ if(how&&/كيف|خطوات|طريقه/.test(q)){lines.push(reg.body);refs.push('letter')}
+ next.push(...(values?(cat&&available.includes(cat)?[cat,...available.filter(k=>k!==cat)]:available):cat?[cat]:[]).slice(0,2).map(k=>'ملفات '+titleCat[k]),reg.title)
+ return {...info('مراجعة شروط الفريق',lines.join('\n\n'),[...new Set(refs)],next),id:values?'age':'size',members,profile:{members,values,cat},target:cat,cat,interval:values?.length>1?[Math.min(...values),Math.max(...values)]:null,years:values?.length===1?values[0]:null}
+}
+
 function route(text,h){
  const q=interpret(text),has=re=>re.test(q),exact=faq.find(x=>interpret(x.title)===q)
  if(exact)return exact
@@ -603,6 +682,8 @@ function route(text,h){
  if(has(/\b(decode|centerstage|into the deep|unearthed|submerged)\b|الموسم (الماضي|اللي فات)|ديكود/))return pack('أي موقف من الموسم الحالي تقصد؟','أستخدم قواعد BIOBUZZ لموسم 2026–2027. اذكر الحالة أو رقم القاعدة الحالية حتى لا نخلط بين المواسم.',['official'],['اشرح تحدي FTC'])
  if(has(/\b(qa|[a-z]) *\d{1,3}\b|^(طيب )?(المصدر|المرجع|الدليل|وين مكتوب)$/))return
  let cat=has(/مؤسس|موسس|founder|فاوندر/)?'FO':has(/فيوتشر|مستقبل|future/)?'FU':has(/استكشاف|استكشف|اكسبلور|explore/)?'EX':has(/ftc|اف تي سي|التقني|بيوبز|biobuzz/)?'SA':''
+ const team=schoolTeam(q,h,cat)
+ if(team)return team
  const byProgram=programQuestion(q,h,cat)
  if(byProgram)return byProgram
  if(cat&&h?.id==='library'&&q.split(' ').length<=3)return byId('files'+cat)
