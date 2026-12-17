@@ -591,6 +591,83 @@ function programQuestion(q,h,cat){
  if(short&&h?.interval)return programQuestion('اعمارهم '+h.interval.join(' و '),null,cat)
 }
 
+paths.motion=['حساب المسافة من المشفّر · REV','https://docs.revrobotics.com/duo-control/hello-robot-blocks/part-3/autonomous-navigation-blocks/converting-encoder-ticks-to-a-distance']
+paths.inspectDrive=['صيانة الروبوت · FIRST','https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-annual-maintenance/tech-tip-annual-maintenance.html']
+function motion(raw,h){
+ const q=clean(repair(raw))
+ if(/قانون|مسموح|ممنوع|مخالف|مباراه|تسجيل|قصه|اشتري|شراء|سعر|فريق|لائحه/.test(q))return
+ if(/\b(car|bicycle|truck|bike)\b/.test(q))return
+ const drift=/يسحب|ينحرف|بيحدف|يحدف|يميل|يلف لحاله|drifts?|veers?|pulls?|ما يمشي (سيده|مستقيم)|مو مستقيم/.test(q)
+ if(drift&&/روبوت|robot|درايف|straight|مستقيم|شاصي|كفر|عجل|موتور|موتر|mecanum/.test(q)){
+  return {...pack('ليش ينحرف الروبوت؟','١. حدّد متى ينحرف. جرّب مسارًا قصيرًا بسرعة منخفضة في مساحة خالية، ثم قارن القيادة اليدوية بالوضع الذاتي.\n٢. إذا انحرف في الاثنين، أوقف الروبوت وافصل البطارية. افحص تساوي أقطار العجلات، واحتكاكها بالهيكل، وتثبيت المحاور، وتماثل نسب التروس.\n٣. إذا ظهر فقط في الذاتي، قارن أهداف المحركات وقراءات المشفّرات مع اتجاه كل عجلة. إذا ظهر فقط باليد، راقب قيم عصا التحكم عند تركها.\nغيّر عاملًا واحدًا كل مرة. متى يظهر الانحراف عندكم؟',['inspectDrive','encoder'],['بس في الأوتو','بس باليد','في الاثنين']),drift:true}
+ }
+ if(h?.drift&&/^(بس |فقط |في |ب|ال|و)*(اوتو|auto|ذاتي|يدوي|يد|اثنين|حالتين)$/.test(q)){
+  let answer=/يد/.test(q)?'اعرض قيمة محور الالتفاف في Telemetry والعصا في المنتصف. إذا لم تعد للصفر، اختبر يدًا أخرى واضبط منطقة ميتة صغيرة بحسب القراءة. إذا كانت صفرًا، راجع معادلة خلط الحركة والالتفاف وإشارات المحركات.':/اوتو|auto|ذاتي/.test(q)?'سجّل موضع البداية والهدف والموضع النهائي لكل عجلة. قارن فرق القراءات لكل جهة بعد مراعاة اتجاه المحركات. إذا كانت عجلة لا تتغير قراءتها، راجع المشفّر. إذا كانت القراءات متقاربة والروبوت ينحرف، افحص الانزلاق والاتجاه الذي يقرأه IMU.':'ابدأ بالفحص الميكانيكي بعد فصل البطارية. قارن حرية دوران العجلات المتقابلة وشد السيور وتثبيت المحاور، ثم راجع اتجاه كل محرك في إعدادات البرنامج قبل إعادة التجربة.'
+  return pack('عزل سبب الانحراف',answer,['encoder','inspectDrive'],['قراءة الانكودر ثابتة'])
+ }
+ if(/يفصل|يطفي|يعيد التشغيل|يرستر|reboots?|restarts?|disconnects?|brownout/.test(q)&&/هب|hub|روبوت|robot/.test(q)&&/lift|ليفت|رفع|ذراع|حمل|موتر|محرك|موتور|motor|تسارع/.test(q))
+  return pack('انقطاع التشغيل تحت الحمل','أوقف التجربة وافصل البطارية. لا تكرر تشغيل آلية عالقة.\n١. فرّق بين إعادة تشغيل الهب وفقد الاتصال فقط. راجع رسائل Driver Station وسجل الجهد وقت العطل.\n٢. مع المدرب، افحص الموصلات ومفتاح الطاقة وتثبيت البطارية ومسار الرفع بحثًا عن انحشار. عند سخونة أو تلف أوقف استخدام القطعة واطلب فحصها.\n٣. إذا كان الهب يعيد التشغيل تحت الحمل، فهبوط الجهد احتمال يحتاج إلى تحقق. إذا بقي يعمل وانقطع الاتصال وحده، راجع الاقتران والشبكة.',['inspectDrive'],['كيف أربط Driver Station مع Control Hub؟'])
+ const wheel=/كفر|عجل|ويلات|wheel|تاير|اطار/.test(q)
+ const ticks=/\bticks?\b|تيكس|تكه|تكات|نبض|عده لكل|counts? per|انكودر|انكدر|اينكودر|encoder|مشفر/.test(q)
+ const prev=h?.motion, follow=prev&&(/متر|قطر|تيكس|ticks|لفه|نبض|مسافه|محيط|\d *(?:سم|ملم|مم|mm|cm|م|m|انش|بوصه|inch|in)(?: |$)/.test(q)||/^(?:طيب |لو |و|اذا |بدل )*\d+(?: \d+)?$/.test(q))&&!/عمر|طالب|سيرفو|محركات|قانون|حكم|موتورات|مباراه|ارتفاع|طول الروبوت|حجم الروبوت|وزن|ابعاد|فئه|حلبه|كم وقت|قواعد|نقاط|سرعه|مواصفات|ابعاد|دقيقه|rpm/.test(q)
+ if(!follow&&!((wheel||ticks)&&/كم لف|لفات|دورات|مساف|يمشي|تمشي|يقطع|نقطع|احسب|distance|travel|how many|متر|\d *(mm|cm|سم|ملم)/.test(q)))return
+ if(/ثابت|يشتغل|يشتغلش|ما يقر|مايقرا|خرب|stuck|صفر|سلك|توصيل|ما يتغير|في الدقيقه|rpm|سرعه/.test(q))return
+ const m={...(follow?prev:{})}
+ const reply=(title,body,next=[])=>({...pack(title,body,['motion','encoder'],next),motion:/راجع|وضّح|ما وحدة/.test(title)?{...(follow?prev:{})}:m})
+ let s=asNum(raw.toLowerCase()).replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(\d)[٫,](?=\d)/g,'$1.').replace(/(\d)\s*["″]/g,'$1 inch')
+ if(/نصف قطر|نص قطر|radius|\d\s*[:/]\s*\d|نسبه|gear ratio|لكل لفه (ال)?(محرك|موتور|موتر)|motor rev/.test(s))
+  return reply('نحتاج قياسات العجلة نفسها','استخدم القطر الكامل، وأدخل عدد النبضات لكل لفة كاملة للعجلة بعد التروس. إذا كانت المواصفات تخص عمود المحرك، اضربها في عدد لفات ذلك العمود مقابل لفة عجلة واحدة. لا تضاعف نسبة مدمجة في المواصفات.')
+ if(/[-−]\s*\d|\d[.,]\d+[.,]\d|\d\s*و?نص/.test(s))return reply('وضّح القياس','اكتب مقدارًا موجبًا مع الوحدة. مثال «المسافة 1.5 متر، القطر 96 ملم».')
+ const units=/((?:\d*\.)?\d+)\s*(مليمتر|ملي متر|ملم|مم|mm|سنتيمتر|سم|cm|بوصه|انش|inch(?:es)?|in|امتار|متر|meters?|م|m)(?![a-zء-ي])/g
+ s=s.replace(/مترين(?: ونص(?:ف)?)?/g,w=>w.includes('نص')?'2.5 متر':'2 متر').replace(/متر ونص(?:ف)?/g,'1.5 متر').replace(/نص(?:ف)? متر/g,'0.5 متر').replace(/(^| )(متر)(?= |$|؟|\?)/g,(w,space,u,i,t)=>/\d$/.test(t.slice(0,i))?w:space+'1 متر')
+ let measures=[...s.matchAll(units)]
+ const p=s.match(/(\d+(?:\.\d+)?)\s*(?:ticks?|نبضه|نبضات|تيكس|تكه|تكات|counts?|tpr)/)||s.match(/(?:ticks?|نبضات|تيكس|tpr)\s*[:=]?\s*(\d+(?:\.\d+)?)/)
+ if(ticks||p)m.want=true
+ if(p){
+  if(!(+p[1]>0))return reply('راجع قيمة المشفّر','يلزم عدد نبضات موجب لكل لفة عجلة.')
+  m.t=+p[1]
+ }
+ const turns=s.match(/(\d+(?:\.\d+)?)\s*(?:لفات|لفه|دورات|دوره|rotations?|revolutions?|turns?)(?![a-zء-ي])/)
+ if(!measures.length&&/^(طيب |و|لو |اذا |ال)*(مسافه |قطر |قطره )?\d+(\.\d+)?[ ؟?]*$/.test(s)&&!p)return reply('ما وحدة القياس؟','أضف الوحدة مثل «96 ملم» أو اكتب «537.7 ticks لكل لفة عجلة».')
+ if(!turns&&!measures.length&&/قطر|مسافه/.test(q)&&/\d/.test(q)&&!p)return reply('ما وحدة القياس؟','أضف الوحدة للقطر أو المسافة.')
+ if(turns){
+  if(!(+turns[1]>0))return reply('راجع عدد اللفات','أدخل عدد لفات العجلة الموجب.')
+  m.turns=+turns[1];delete m.d
+ }
+ if(follow&&m.d&&measures.length&&/فعلي|(?:^| )مشي |actual|وصل بس/.test(q)&&!turns){
+  const a=measures[0],actual=+a[1]*(/^(مليمتر|ملي متر|ملم|مم|mm)$/.test(a[2])?1:/^(سم|cm|سنتيمتر)$/.test(a[2])?10:/انش|بوصه|^in/.test(a[2])?25.4:1000)
+  if(!actual||measures.length>1&& !/بدل/.test(q))return reply('راجع المسافة الفعلية','اكتب المسافة الفعلية وحدها مع الوحدة.')
+  const f=m.d/actual
+  return reply('مقارنة المسافة الفعلية بالهدف','للهدف السابق '+m.d+' ملم، إذا كانت المسافة الفعلية '+actual+' ملم فالفرق '+(+Math.abs(m.d-actual).toFixed(2))+' ملم. كرّر التجربة في نفس الظروف وافحص الانزلاق أولًا. إذا تكرّر الخطأ بنفس النسبة، اضرب أمر الحركة السابق في '+(+f.toFixed(4))+' (الهدف ÷ الفعلي) كتقدير أولي ثم أعد القياس. لا تغيّر مواصفات المشفّر.')
+ }
+ if(!measures.length&&/(يمشي|تمشي|يقطع|مسافه|نقطع) (متر|مترين)( |$|؟|\?)/.test(s))m.d=s.includes('مترين')?2000:1000
+ let end=0,seen=new Set()
+ for(const a of measures){
+  const prefix=s.slice(end,a.index);end=a.index+a[0].length
+  const val=+a[1]*(/^(مليمتر|ملي متر|ملم|مم|mm)$/.test(a[2])?1:/^(سم|cm|سنتيمتر)$/.test(a[2])?10:/انش|بوصه|^in/.test(a[2])?25.4:1000)
+  const clue=prefix.match(/قطر|كفر|عجل|تاير|wheel|diameter|مسافه|يمشي|تمشي|امشي|نمشي|نقطع|يقطع|distance|travel|لمسافه/g)?.pop()
+  const suffix=s.slice(end)
+  const k=/^\s*(?:wheels?|diameter|tires?)\b/.test(suffix)||turns&&measures.length===1?'w':/مسافه|يمشي|نقطع|travel|distance/.test(prefix)&&!/قطر|diameter/.test(prefix)?'d':clue?(/قطر|كفر|عجل|تاير|wheel|diameter/.test(clue)?'w':'d'):m.d&&!m.w?'w':'d'
+  if(seen.has(k)||!val||!Number.isFinite(val))return reply('راجع القياسات','اكتب قياسًا موجبًا واحدًا لكل قيمة، مثل «القطر 96 ملم والمسافة 60 سم».')
+  seen.add(k);m[k]=val
+ }
+ if(!m.w)return reply('كم قطر العجلة؟','أحتاج القطر الخارجي للعجلة مع الوحدة، مثل «قطرها 96 ملم». لا تستخدم نصف القطر.'+(m.turns?' عدد اللفات '+m.turns+'.':m.d?' حفظت المسافة '+m.d+' ملم.':' وكم المسافة المستقيمة المطلوبة؟'))
+ if(m.turns&&m.w&&!m.d){
+  const distance=m.turns*Math.PI*m.w
+  if(!Number.isFinite(distance))return reply('راجع عدد اللفات','أدخل عدد لفات العجلة الموجب.')
+  return reply('المسافة من عدد اللفات','إذا دارت العجلة '+m.turns+(m.turns>=3&&m.turns<=10?' لفات بقطر ':' لفة بقطر ')+m.w+' ملم، فالمسافة النظرية ≈ '+(+distance.toFixed(2))+' ملم، أي '+(+(distance/10).toFixed(2))+' سم.\nالمسافة = عدد لفات العجلة × π × القطر. قد تقل المسافة الفعلية مع الانزلاق.')
+ }
+ if(m.d)delete m.turns
+ if(!m.d)return reply('كم المسافة المطلوبة؟','قطر العجلة '+m.w+' ملم. اكتب المسافة المستقيمة مع الوحدة مثل «60 سم».')
+ const nice=x=>String(+x.toFixed(3)),c=m.w*Math.PI,n=m.d/c
+ if(!Number.isFinite(n)||!Number.isFinite(c)||n>1e9||n<0.0005)return reply('راجع الوحدات','تأكد من القطر والمسافة ثم أعد إدخالهما مع الوحدات.')
+ let body='لمسافة '+nice(m.d)+' ملم بعجلة قطرها '+nice(m.w)+' ملم تحتاج تقريبًا '+nice(n)+' لفة للعجلة.\nمحيط العجلة = π × '+nice(m.w)+' ≈ '+nice(c)+' ملم. عدد اللفات = المسافة ÷ المحيط.'
+ if(m.t>0&&Number.isSafeInteger(Math.round(n*m.t)))body+='\nهدف المشفّر ≈ '+Math.round(n*m.t)+' نبضة من موضع البداية، على أساس '+m.t+' نبضة لكل لفة عجلة. استخدمت عدد اللفات قبل التقريب.'
+ else if(m.want)body+='\nكم نبضة لكل لفة عجلة بعد التروس؟ اكتب القيمة مع كلمة ticks. لا تفترض أن لفة المحرك تساوي لفة العجلة.'
+ body+='\nهذه قيمة نظرية للسير المستقيم دون انزلاق. اختبر على البساط وقارن المسافة الفعلية بالمطلوبة.'
+ return reply('حساب حركة الروبوت',body,m.want?[]:['كم نبضة للإنكودر؟'])
+}
+
 function schoolTeam(q,h,cat){
  const info=(title,body,refs,next=[])=>({...pack(title,body,refs,next),section:'المشاركة'})
  const reg=byId('register'),pay=byId('payment')
@@ -854,6 +931,7 @@ function clarify(box,privacy=false){
  box.scrollIntoView?.({block:'nearest'})
 }
 function unrelated(q,h){
+ if(/\btravel\b/.test(q)&&/\b(?:ticks?|encoder|wheels?)\b/.test(q))q=q.replace(/\btravel\b/g,'distance')
  if(/عطر|عطور|ملابس|حذاء|غساله|ماينكرافت|فورتنايت/.test(q))return true
  if(/فيرست|\b(?:ftc|fll|biobuzz|first|gobilda|rev|lego|spike)\b|روبوت|مسابقه|الحلبه|المؤسس|الفيوتشر|الاستكشاف/.test(q))return false
  if(/الجامعه|جامعه|المواطن|ابشر|الضمان|الاهليه|منصه مدرستي|المستشفي|الايفون|ايفون|اندرويد فون|الجوال|لابتوب|تلفزيون|التنس|كره (سله|طائره|قدم)|الانسان|طائره|الشمس|القمر|الارض|طبخ|السفر|الطب |ملفات الطب|السله|دوري|تطبيق توصيل|بلايستيشن [45]|\b(iphone|university|hospital|tennis|laptop|shopping|baseball|travel|passport|football|netflix|amazon prime)\b/.test(q))return true
@@ -979,7 +1057,7 @@ async function processQuestion(question){
  if(/(?:مثال|امثله|سامبل|sample|example|كود|ملف برمجي)/i.test(question)&&/(?:ftc|sdk|روبوت|المثال البرمجي)/i.test(question)&&!/(مسموح|يجوز|قانون|قاعدة|قاعده|تسجيل|فريق|انجاز|حكم|\b[ragite]\d{3}\b)/i.test(question)&&!/^مثال$/.test(question)){
   context=null;last='';await findSample(box,raw,turn);return
  }
- const routed=route(question,context)||route(raw,context)
+ const routed=motion(raw,context)||route(question,context)||route(raw,context)
  if(!permitted(clean(question),context,routed)&&!cards.some(c=>clean(c[1])===clean(raw)))return clarify(box)
  if(context?.example&&/^(طيب )?(اعطني |ابي |عطني )?مثال$/.test(clean(question))){add(box,'div',context.example);return}
  const direct=!routed&&/odometry|tensorflow|i2c|opmode|pid controller|sdk|limelight|(?:اوصل|اشبك|نوصل|توصيل).*(?:كامير|حساس|sensor|يد التحكم|مشفر|درايفر|driver|بطاري|سيرفو|encoder)|انكودر|مشفر|encoder|imu|ابريل تا|april ?tag|معاير|calibrat|firmware|تحديث.*هب|احدث.*هب|telemetry|opencv|كيف (ابر?مج|استخدم|افعل|اسوي).*حساس|كيف.*(كامير|sensor|vision|android studio)|ابحث (عن|في)/i.test(clean(question))&&!/مسموح|حكم|يجوز|قانون|qa\d|[a-z]\d{3}/i.test(question)
