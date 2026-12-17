@@ -286,7 +286,7 @@ function fromQA(id){
  return pack(d.title,d.body,[id,...d.refs,...d.ids,...(id==='QA18'?['SA']:[])])
 }
 function drive(q,raw,history){
- const wordNum={واحد:1,اثنين:2,ثلاث:3,ثلاثه:3,اربع:4,اربعه:4,خمس:5,خمسه:5,ست:6,سته:6,سبع:7,سبعه:7,ثمان:8,ثمانيه:8,ثمانية:8,تسع:9,تسعه:9,عشر:10,عشره:10,three:3,two:2,one:1}
+ const wordNum={واحد:1,اثنين:2,ثلاث:3,ثلاثه:3,اربع:4,اربعه:4,خمس:5,خمسه:5,ست:6,سته:6,سبع:7,سبعه:7,ثمان:8,ثمانيه:8,ثمانية:8,تسع:9,تسعه:9,عشر:10,عشره:10,three:3,two:2,one:1,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
  let words=q.split(' ').map(w=>(Object.hasOwn(wordNum,w)?wordNum[w]:null)??(w.startsWith('و')?wordNum[w.slice(1)]:null)??w).join(' ')
  let amounts=[[],[]]
  for(const m of words.matchAll(/(?:^| |و)(\d{1,2})\s*(?:(?:dc|more|اضافيه|من|عدد|عددها)\s+)*(محركات|محرك|موتور|مواتير|موتر|motors?|سيرفو|سرفو|مؤازر|servos?)/g)){
@@ -670,9 +670,55 @@ async function inferIntent(raw,routed){
  if(best.score>=.34&&margin>=.06)return {...pack('هل تقصد هذا السؤال؟',options.map(x=>x.title).join('\n'),[],options.map(x=>x.title)),section:'توضيح'}
 }
 
+function configuration(raw,h){
+ const original=clean(asNum(raw)).replace(/(?:^| )([وف]?)(?:ب|حن|رح |راح )?نضيف /g,' نضيف ').replace(/(?:^| )(?:اضافه|زودنا|نقدر نزود|نبغي نركب|بنركب|حطينا|نحط كمان) /g,' نضيف ').replace(/(?:^| )(?:ازاله|بنزيل|بنشيل|نشيل) /g,' نشيل ').replace(/(واحد|اثنين|ثلاثه|[0-9]+) من كل نوع/g,'$1 محرك و $1 سيرفو').replace(/(one|two|three|[0-9]+) (?:more )?(?:of )?each/g,'$1 motor and $1 servo'),nums={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,واحد:1,واحده:1,اثنين:2,اتنين:2,ثلاث:3,ثلاثه:3,اربع:4,اربعه:4,خمس:5,خمسه:5,ست:6,سته:6,سبع:7,سبعه:7,ثمان:8,ثمانيه:8,تسع:9,تسعه:9,عشر:10,عشره:10}
+ if(!/محرك|موتور|موتورات|مواتير|موتر|سيرفو|سرفو|\bmotor|\bservo/.test(original)||/بديل|نفس|بدل|بالتناوب|سلك|بطاري|مقاس|سعر|كامير|حساس|احط مكان|استبد|replace|instead|same |swap|\bor\b|(?:^| )او |[٠-٩0-9][.٫][٠-٩0-9]/.test(raw.toLowerCase().replace(/أ/g,'ا')))return
+ const str=original.replace(/([0-9])([a-zء-ي])/g,'$1 $2').replace(/(^| )و(?=\d|[ء-ي]{3,}|motor|servo)/g,(m,p,i,s)=>s.slice(i+p.length).startsWith('واحد')?m:p+'و ').split(' ').map(w=>Object.hasOwn(nums,w)?nums[w]:w).join(' ')
+ const parts=str.split(/(?:^| )(نضيف|اضيف|اضفنا|ضفنا|ازيد|نزيد|زدنا|زودنا|نزود|نركب كمان|شيل|اشيل|نشيل|شلت|شلنا|نحذف|حذفنا|نقصنا|نفك|remove|add|adding|plus|subtract|take out) +/)
+ if(parts.length===1)return
+ const parse=(s,delta)=>{
+  let counts=[null,null],invalid=false
+  let rest=s.replace(/(?:^| )(?:(\d{1,2}|an?|another) )?(?:(?:more|dc|extra|additional|كمان|بعد) )*(?:ال)?(محركين|موتورين|موترين|سيرفوين|محركات|محرك|مواتير|موتورات|موتور|موتر|motors?|سيرفوهات|سيرفو|سرفو|servos?)(?: (واحده?|1|اثنين|2))?(?= |$)/g,(_,v,name,post)=>{
+   const k=/سيرفو|سرفو|servo/.test(name)?1:0
+   if(!v&&!post&&!delta&&!name.endsWith('ين'))return ' '
+   if(!v&&!post&&/محركات|مواتير|موتورات|سيرفوهات|motors|servos/.test(name))invalid=true
+   if(v&&post||counts[k]!==null)invalid=true
+   counts[k]=+(v||post||'')||(v==='0'?0:name.endsWith('ين')?2:1)
+   return ' '
+  })
+  if(/\d/.test(rest.replace(/\b[rіi] *(?:50[123]|302)\b/g,'')))invalid=true
+  return !invalid&&counts.some(x=>x!=null)?counts:null
+ }
+ const initial=parse(parts[0],false)
+ const base=initial||(!/محرك|موتر|موتور|مواتير|سيرفو|servo|motor|\d/.test(parts[0])&&h?.counts)
+ if(!base)return
+ const final=[...base],ops=base.map(x=>[x]),unknown=[]
+ for(let i=1;i<parts.length;i+=2){
+  const sign=/شيل|شلت|شلنا|نحذف|حذفنا|نقصنا|نفك|remove|subtract|take out/.test(parts[i])?-1:1
+  const change=parse(parts[i+1],true)
+  if(!change){
+   if(/محركات|مواتير|موتورات|سيرفوهات|motors|servos/.test(parts[i+1]))return {...pack('كم قطعة تقصد؟','اذكر العدد لكل نوع قبل التعديل وبعده لحساب الإجمالي بدقة.',['R503']),counts:base}
+   return
+  }
+  for(let k=0;k<2;k++){
+   if(change[k]==null)continue
+   if(final[k]==null){unknown.push(k?'السيرفو':'المحركات');continue}
+   final[k]+=sign*change[k]
+   ops[k].push(sign>0?' + ':' − ',change[k])
+   if(final[k]<0)return {...pack('راجع الكمية','عدد القطع المطلوب إزالتها أكبر من العدد المذكور.',['R503']),counts:base}
+  }
+ }
+ if(unknown.length)return {...pack('كم عدد '+unknown.join(' و')+' قبل الإضافة؟','اذكر العدد الحالي من النوعين، واكتب صفرًا إذا لم تركّب أي قطعة من أحدهما.',['R503']),counts:base}
+ const exceeded=final.map((n,i)=>n>8?(i?'السيرفو':'المحركات'):null).filter(Boolean)
+ const summary=exceeded.length?'العدد يتجاوز الحد المسموح في '+exceeded.join(' و ')+'.':'العدد بعد التعديل ضمن الحد العددي.'
+ const rows=final.map((n,i)=>n==null?'':(i?'السيرفو':'المحركات')+' — ⁦'+ops[i].join('')+(ops[i].length>1?' = '+n:'')+'⁩ من 8، '+(n>8?'التجاوز '+(n-8)+'، لا يسمح بهذا العدد.':'المتبقي '+(8-n)+'، العدد مسموح.')).filter(Boolean)
+ const note='وفق R503 لكل نوع حد مستقل. احسب القطع المختلفة في جميع تكوينات الروبوت المستخدمة في نفس الفعالية. لا تخصم قطعة إذا ستبقى في آلية بديلة. راجع نوع المحرك في R501 ومواصفات السيرفو في R502.'
+ return {...pack(summary,rows.join('\n')+'\n'+note,['R503','I302','R501','R502'],['ما شروط السيرفو؟','متى نعيد الفحص؟']),counts:final}
+}
+
 function motion(raw,h){
  const q=clean(repair(raw))
- if(/قانون|مسموح|ممنوع|مخالف|مباراه|تسجيل|قصه|اشتري|شراء|سعر|فريق|لائحه/.test(q))return
+ if(/قانون|مسموح|ممنوع|مخالف|مباراه|تسجيل|قصه|اشتري|شراء|سعر|عدد الطلاب|فئه|لائحه/.test(q))return
  if(/\b(car|bicycle|truck|bike)\b/.test(q))return
  const drift=/يسحب|ينحرف|بيحدف|يحدف|يميل|يلف لحاله|drifts?|veers?|pulls?|ما يمشي (سيده|مستقيم)|مو مستقيم/.test(q)
  if(drift&&/روبوت|robot|درايف|straight|مستقيم|شاصي|كفر|عجل|موتور|موتر|mecanum/.test(q)){
@@ -827,7 +873,8 @@ function schoolTeam(q,h,cat){
 function route(text,h){
  const q=interpret(text),has=re=>re.test(q),exact=faq.find(x=>interpret(x.title)===q)
  if(exact)return exact
- if(has(/(?:وين|فين|منين|كيف|ازاي|شلون|من فين|من وين|من اين).*(?:نجيب|اجيب|اشتري|نشتري|احصل|الاقي|اطلب|نطلب).*(?:قطع|اغراض|معدات|حقيبه|كيت|kit|parts)/)&&!has(/ممنوع|مسموح|دليل|ملف|قانون|بديل|مقاس|ابعاد|غيار السياره/))return byId('buy')
+ if(has(/رقم (?:الدعم|التواصل|المنظم)|اتكلم مع (شخص|المسؤول|المنظم|احد|موظف)|الدعم الفني|مين يساعدني من المنظمين|مراسله (المنظم|المسؤول)|التواصل مع المسؤولين|support contact|contact support/))return byId('support')
+ if(has(/(?:وين|فين|منين|كيف|ازاي|شلون|من فين|من وين|من اين).*(?:نجيب|اجيب|اشتري|نشتري|احصل|الاقي|اطلب|نطلب).*(?:قطع|اغراض|معدات|حقيبه|كيت|حاجات الروبوت|عده الروبوت|kit|parts)/)&&!has(/ممنوع|مسموح|دليل|ملف|قانون|بديل|مقاس|ابعاد|غيار السياره/))return byId('buy')
  if(has(/فيديو|تصوير|يوتيوب|مقطع|video|بريزنتيشن/)&&has(/وين احط|فين احط|وين ارسل|كيف اسلم|ينرفع|نحط رابط|نحط لينك|ارسل الرابط|تسليم|submit/))return byId('upload')
  if(has(/شهادات|شهاده المشاركه|شهادتي|certificate/))return byId('cert')
  if(has(/رفع|ارفع|نرفع|تحميل|upload/)&&has(/درجات|الفيديو|فيديو|عرض|يوتيوب|youtube|video/))return byId('upload')
@@ -842,6 +889,7 @@ function route(text,h){
  if(has(/ملعب|حلبه|بساط|فيلد|ميدان/)&&has(/نفرش|افرش|فرش|نرتب|ارتب|نحط البساط|اثبت البساط|نثبت البساط/))return byId((cat||h?.cat)?'field'+(cat||h.cat):'arena')
  if((cat||h?.cat)==='SA'&&has(/اوتو|ذاتي|auto|teleop|يدوي/)&&has(/الثواني|ثواني|ثوان|مدته|ثانيه يستمر/)&&!has(/اخر|اول|عقوب|مخالف|نقاط/))return pack('كم مدة المباراة؟',docs['85'],['85'])
  if(cat==='EX'&&/روبوت|robot/.test(q)&&/مطلوب|لازم|يحتاج|نحتاج|ضروري|require|need/.test(q))return programQuestion('متطلبات الاستكشاف',h,'EX')
+ if(cat&&/(?:^| )(?:ال)?(?:ادله|كتيب|ملفات|كتب|كتيبات|manuals?|handbooks?|guides?|pdf)(?: |$)/.test(q)&&!/تسجيل|اعتماد|مشروع|انجاز|تقرير|خطاب|معايير|نقاط|درجات|ارفع|اسلم|ارسال|مسموح|ممنوع|تحكيم|تحكيمي|سكور|score/.test(q))return byId('files'+cat)
  if(/اوراق|مجلد|كتيبات|ادله الفئات|ادله كل|دليل كل|جميع الادله|ادله المسابقات|ادله الفيات/.test(q)&&!/تسجيل|اعتماد|تحكيم|مدرب|ولي|مشاركه|نقاط|طلاب|مطلوب/.test(q))return byId(cat?'files'+cat:'library')
  if(has(/كوتش|مدرب|مشرف/)&&has(/مدرس|اداره/)&&has(/يبغي|يبغى|يحتاج|مطلوب|ورقه|تفويض|اعتماد|خطاب/)&&!has(/طالب|طلاب|عدد/))return byId('letter')
  const team=schoolTeam(q,h,cat)
@@ -986,7 +1034,7 @@ function fixWord(w){
  return simple
 }
 function repair(s){
- return asNum(s.normalize('NFKC')).toLowerCase().replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069ـً-ٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/([ء-ي])([a-z])/g,'$1 $2').replace(/([a-z])([ء-ي])/g,'$1 $2').replace(/(^|\s)ال\s+(?=[a-z])/g,'$1').replace(/اسج+ل|اسجلل/g,'اسجل').replace(/مواتيرز|موتورز|موتورات/g,'محركات').replace(/\b(motros|moters|motrs)\b/g,'motors').replace(/\bmoter\b/g,'motor').replace(/\bser[vf]os?\b/g,'servo').replace(/\b(الش)?(regestration|registeration)\b/g,'registration').replace(/\b(servo|motor)s?\s*[x:]?\s*(\d{1,2})(?![\d.-])/g,'$2 $1').replace(/[a-zء-ي]+/g,fixWord).replace(/\b(team members|students?|players)\b/g,'طلاب').replace(/\bfiles?\b/g,'ملفات').replace(/\bhow many\b/g,'كم').replace(/\bgame manual\b/g,'كتاب القواعد').replace(/\bmatch (time|duration)\b/g,'مده المباراه').replace(/\b(competition|challenge)\b/g,'تحدي').replace(/\b(what is|explain)\b/g,'اشرح').replace(/\bteam\b/g,'فريق').replace(/التيم|تيمنا/g,'الفريق').replace(/\brobot\b/g,'روبوت').replace(/\bservo\b/g,'سيرفو').replace(/\bmotors?\b/g,'محرك').replace(/\bsetup\b/g,'تركيب').replace(/\bfield\b/g,'ملعب').replace(/\bseason\b/g,'الموسم').replace(/\bportfolio\b/g,'بورتفوليو').replace(/\bpages?\b/g,'صفحه').replace(/\b(autonomous|auto)\b/g,'ذاتي').replace(/\b(teleop)\b/g,'يدوي').trim()
+ return asNum(s.normalize('NFKC')).toLowerCase().replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b(?=\s+(?:dc\s+)?(?:motors?|servos?)\b)/g,w=>String('zero one two three four five six seven eight nine ten'.split(' ').indexOf(w))).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069ـً-ٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/([ء-ي])([a-z])/g,'$1 $2').replace(/([a-z])([ء-ي])/g,'$1 $2').replace(/(^|\s)ال\s+(?=[a-z])/g,'$1').replace(/اسج+ل|اسجلل/g,'اسجل').replace(/مواتيرز|موتورز|موتورات/g,'محركات').replace(/\b(motros|moters|motrs)\b/g,'motors').replace(/\bmoter\b/g,'motor').replace(/\bser[vf]os?\b/g,'servo').replace(/\b(الش)?(regestration|registeration)\b/g,'registration').replace(/\b(servo|motor)s?\s*[x:]?\s*(\d{1,2})(?![\d.-])/g,'$2 $1').replace(/[a-zء-ي]+/g,fixWord).replace(/\b(team members|students?|players)\b/g,'طلاب').replace(/\bfiles?\b/g,'ملفات').replace(/\bhow many\b/g,'كم').replace(/\bgame manual\b/g,'كتاب القواعد').replace(/\bmatch (time|duration)\b/g,'مده المباراه').replace(/\b(competition|challenge)\b/g,'تحدي').replace(/\b(what is|explain)\b/g,'اشرح').replace(/\bteam\b/g,'فريق').replace(/التيم|تيمنا/g,'الفريق').replace(/\brobot\b/g,'روبوت').replace(/\bservo\b/g,'سيرفو').replace(/\bmotors?\b/g,'محرك').replace(/\bsetup\b/g,'تركيب').replace(/\bfield\b/g,'ملعب').replace(/\bseason\b/g,'الموسم').replace(/\bportfolio\b/g,'بورتفوليو').replace(/\bpages?\b/g,'صفحه').replace(/\b(autonomous|auto)\b/g,'ذاتي').replace(/\b(teleop)\b/g,'يدوي').trim()
 }
 function restriction(raw,h){
  let q=clean(asNum(raw.normalize('NFKC')).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,''))
@@ -1008,6 +1056,7 @@ function clarify(box,privacy=false){
  box.scrollIntoView?.({block:'nearest'})
 }
 function unrelated(q,h){
+ if(/(?:اسجل|التسجيل|قبول|انقبل|اقدم|اتقدم|ادخل|انضم) (?:في |ب|ل|في ال|فيه )?(?:ال)?(?:جامعه|مدرستي|منصه ابشر|حساب البنكي|المستشفي|نادي رياضي)/.test(q)&&!/(?:فريق|مسابقه|بطوله|تصفيات) (?:ال)?جامعه/.test(q))return true
  if(/شهاده (ال)?ميلاد|تعريف بالراتب|شهاده جامعيه|اغراض (ال)?بيت|اثاث المنزل|بطاريه (السياره|الجوال)|سعر (ال)?(قهوه|ذهب)|واي فاي البيت|\b(birth certificate|proof of income|grocery shopping|phone battery|home wifi)\b/.test(q))return true
  if(/\btravel\b/.test(q)&&/\b(?:ticks?|encoder|wheels?)\b/.test(q))q=q.replace(/\btravel\b/g,'distance')
  if(/عطر|عطور|ملابس|حذاء|غساله|ماينكرافت|فورتنايت/.test(q))return true
@@ -1109,7 +1158,20 @@ async function processQuestion(question){
  if(/(?:مثال|امثله|سامبل|sample|example|كود|ملف برمجي)/i.test(question)&&/(?:ftc|sdk|روبوت|المثال البرمجي)/i.test(question)&&!/(مسموح|يجوز|قانون|قاعدة|قاعده|تسجيل|فريق|انجاز|حكم|\b[ragite]\d{3}\b)/i.test(question)&&!/^مثال$/.test(question)){
   context=null;last='';await findSample(box,raw,turn);return
  }
- let routed=motion(raw,context)||route(question,context)||route(raw,context)
+ if(context?.refs?.length&&/^(?:طيب |و|ممكن |وش |ايش |ما |ما هو |اعطيني |عطني |هات |ابي |فين |وين )*(?:المصدر|مصدر الكلام|مصدرك|المرجع|المراجع|رقم (?:القانون|القاعده|الرول)|اي قاعده|مكتوب|وين مكتوب|اي صفحه|رقم الصفحه|رابط القاعده|which rule|source|rule number|which rule applies)$/.test(command)){
+  const ids=context.refs.filter(x=>rules[x]||/^QA\d+$/i.test(x))
+  add(box,'strong','مراجع الإجابة السابقة')
+  if(ids.length){
+   const id=ids[0]
+   add(box,'div','المرجع الأساسي '+id+'\n'+(docs[id]||qaMap.get(id)?.body||context.body))
+   if(ids.length>1)add(box,'div','راجع أيضًا '+ids.slice(1).join('، ')+'.')
+  }else add(box,'div',context.title)
+  for(const id of context.refs)link(box,id)
+  if(ids.length)link(box,'board')
+  for(const q of context.next||[])add(more,'button',q).onclick=()=>ask(q)
+  return
+ }
+ let routed=configuration(raw,context)||motion(raw,context)||route(question,context)||route(raw,context)
  if(!routed||['trouble','register','buy','wire'].includes(routed.id)){
   const learned=await inferIntent(raw,routed)
   if(turn!==epoch)return
