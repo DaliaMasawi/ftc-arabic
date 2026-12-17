@@ -490,12 +490,72 @@ topic('choose','المشاركة','وش أقدر أسأل؟','أساعد في ا
 paths.teams=['فرقي','https://firstsaudi.net/my-teams/']
 topic('upload','المشاركة','كيف أرفع العرض وفيديو الروبوت؟','يدخل المدرب إلى لوحة تحكم الفريق على الموقع السعودي ويرفع ملف العرض بصيغة PDF ويضيف روابط مباريات الروبوت على يوتيوب. تحقق من متطلبات الفئة والفعالية قبل الإرسال.','teams saudi contact','افتح رابط المباراة في نافذة أخرى للتحقق من إمكانية مشاهدته، وراجع سياسة المدرسة لمشاركة صور الطلاب.')
 topic('cert','المشاركة','متى تصدر شهادات المشاركة؟','بحسب الأسئلة الشائعة لفيرست السعودية تصدر الشهادات الرقمية المعتمدة بعد انتهاء جولات التحكيم والتقييم النهائي للموسم. لا أملك تاريخًا محددًا لكل منطقة.','saudi teams contact','إذا انتهت الجولات ولم تظهر الشهادة، راجع حساب المدرب ثم تواصل مع المنظّم باسم الفئة والفعالية.')
+paths.pair=['دليل الاقتران من REV','https://docs.revrobotics.com/rev-professional-development-technical-path/gs/setup/connecting-devices']
+paths.encoder=['دليل المشفّرات',docsURL+'control_hard_compon/rc_components/encoders/encoders.html']
+topic('pair','الروبوت','لماذا لا تتصل محطة القيادة بوحدة التحكم؟','تأكد من تشغيل Control Hub. من إعدادات Driver Station اختر Pair with Robot Controller ثم Wi-Fi Settings. اختر شبكة وحدة فريقك وأدخل كلمة المرور في إعدادات الجهاز فقط. ارجع إلى التطبيق وابحث عن اسم الشبكة وزمن الاستجابة والجهد. إذا استمرت المشكلة، حدّد هل الشبكة لا تظهر أم تظهر ولا يكتمل الاتصال.','pair config','إذا ظهرت قراءة الجهد وزمن الاستجابة لكن الروبوت لا يتحرك، افحص إعدادات الأجهزة والبرنامج المُختار.')
+topic('enc','الروبوت','لماذا لا تتغير قراءة المشفّر؟','تأكد أولًا أن البرنامج يعرض قراءة المحرك المطلوب. أوقف التشغيل وافصل الطاقة ثم راجع كابل المشفّر ومنفذه المقابل لرقم المحرك في رسم التوصيل. طابق اسم المحرك في الإعدادات مع الكود. بعد إعادة التشغيل اختبر تغير القراءة أثناء حركة آمنة بإشراف المدرب.','encoder wiring config','سجّل القراءة قبل الحركة وبعدها. إذا تغيرت بعكس المتوقع، راجع اتجاه المحرك في الكود قبل تبديل القطع.')
+topic('spare','الروبوت','هل أقدر أحضر بطاريات احتياطية؟','يفرق الدليل بين مصدر الطاقة الرئيسي المركب على الروبوت والبطاريات الاحتياطية خارج الروبوت. يعمل الروبوت ببطارية رئيسية واحدة معتمدة. لا أستطيع تأكيد عدد بطاريات الاحتياط المسموح بإحضارها إلى فعالية بعينها. تأكد من تعليمات المنظم للشحن والتخزين.','R601 R602 E511 contact','تبديل بطارية رئيسية بين مباراتين يختلف عن تشغيل الروبوت ببطاريتين رئيسيتين معًا.')
+topic('price','الشراء','كم أسعار حقائب المسابقات؟','راجع سعر الحقيبة وتوفرها في صفحة المتجر عند الطلب. حدّد فئة الفريق وموسم 2026–2027 قبل الشراء وقارن محتويات الحقيبة مع قائمة القطع.','store buyEX buyFO buyFU goBuy','اطلب عرضًا يتضمن الضريبة والشحن، وتحقق هل السعر يشمل وحدة التحكم.')
+topic('league','الموسم','ما مسارات FLL؟',cats.slice(0,3).map(x=>tasks[x]).join('\n\n'),'EX FO FU',gradeExamples.EX,cats.slice(0,3).map(x=>'ملفات '+titleCat[x]))
 
 const byId=id=>faq.find(x=>x.id===id)
 docs.SA=extra.SA=ages+'\n'+groupSize;docs.REG=extra.REG=byId('register').body
 function interpret(s){
  return clean(s).replace(/(^| )ال +(?=[a-z])/g,' ').replace(/كاميراتين|كامرتين|two cameras|2 cameras/g,'كاميرتين').replace(/game ?pads?/g,'يد التحكم').replace(/سيرڤو|سرفو/g,'سيرفو').replace(/المواتر|الموتورات/g,'المحركات').replace(/شلون|ازاي|كيفاش|شون/g,'كيف').replace(/اشلون/g,'كيف').replace(/بدي|عايز|ابا |عاوز|ودي /g,'ابغي ').replace(/\btele ?op\b/g,'يدوي').trim()
 }
+function continuation(s,h,cat){
+ const q=clean(s)
+ if(/(?:control hub|كنترول هب|وحده التحكم)/.test(q)&&/(محرك|موتر|مواتير|موتور|motor|سيرفو)/.test(q)&&/ضمن|يحسب|يعتبر|ينحسب|count/.test(q))return pack('وحدة التحكم لا تُحسب محركًا','الـ Control Hub وحدة تحكم تخضع لشروط R701. احسب المحركات والسيرفو المتصلة بالروبوت عبر تكويناته وفق R503 وI302. لا تضف وحدة التحكم نفسها إلى عدد المحركات.',['R701','R503','I302'])
+ const children=q.match(/(\d{1,2}) *(طلاب|طالبات|اعضاء|بنات|اشخاص|لاعبين)/)
+ if((children||h?.members)&&/فريقين|فريقان|نقسم|اكثر من فريق|فرق |two teams/.test(q)){
+  let count=children?+children[1]:h.members,pair=/فريقين|فريقان|two teams/.test(q),min=pair?2:Math.max(2,Math.ceil(count/8))
+  let a=Math.floor(count/min),b=count%min,valid=count>=min*4&&count<=min*8
+  return {...pack('توزيع الطلاب على الفرق', (valid?'من حيث العدد فقط، يمكن توزيعهم على '+(pair?'فريقين':min+' فرق')+' بهذه الأعداد ⁦'+Array.from({length:min},(_,i)=>a+(i<b?1:0)).join(' + ')+'⁩.':'العدد لا يحقق شرط 4 إلى 8 طلاب لكل فريق بهذا التقسيم.')+'\nتحقق من المنظّم قبل إنشاء أكثر من فريق للمدرسة نفسها، وراجع فئة وأعمار كل فريق على حدة.',['REG','contact'],['ما العمر المناسب لكل فئة؟']),members:count}
+ }
+ if(h?.id==='age'&&!cat&&h.target&&/^(و?اذا|طيب|و?لو|صار)/.test(q)&&/عمر/.test(q)&&/\d/.test(q))return route(q+' '+titleCat[h.target],null)
+ const minus=q.match(/(?:شلنا|شلت|نشيل|اشيل|شيل|نقصنا|ننقص|نقص|احذف|حذفنا|نفك|فكينا|استبعدنا|remove|subtract) *(?:منها |منهم |منه |من |كمان )?(واحده?|اثنين|اتنين|ثلاثه?|اربعه?|خمسه?|سته?|سبعه?|ثمانيه?|تسعه?|عشره?|one|two|three|\d{1,2})(?: |$)/)
+ if(minus&&!/طلاب|طالب|بطاري|كامير|عجل|عضو|درجه|حساس|فريق|ملم|سم |دقيق|ثانيه|موظف/.test(q)){
+  let prev=q.slice(0,minus.index),after=q.slice(minus.index+minus[0].length),base=/محرك|موتور|مواتير|سيرفو|servo|motor/.test(prev)?drive(prev,prev,null):h
+  if(base?.counts){
+   const which=/سيرفو|servo/.test(after)?1:/محرك|موتور|مواتير|موتر|motor/.test(after)?0:base.counts.filter(x=>x!=null).length===1?(base.counts[0]!=null?0:1):-1
+   if(which<0||base.counts[which]==null)return {...pack('محركات أم سيرفو؟','حدّد نوع القطع المراد إزالتها وعددها، مثل شلنا 2 سيرفو.',['R503']),counts:base.counts}
+   let sub=drive(' '+minus[1].replace('اتنين','اثنين')+' محركات','',null)?.counts?.[0]
+   if(sub==null||sub>base.counts[which])return {...pack('راجع الكمية','لا أقدر أطرح أكثر من العدد السابق. كم قطعة بقيت من كل نوع؟',['R503']),counts:base.counts}
+   let nums=base.counts.slice()
+   nums[which]-=sub
+   let result=drive(nums.map((x,i)=>x==null?'':x+(i?' سيرفو':' محركات')).join(' '),'',null)
+   result.body='بعد الإزالة الكاملة من جميع التكوينات ⁦'+base.counts[which]+' − '+sub+' = '+nums[which]+'⁩\n'+result.body
+   return result
+  }
+ }
+
+ const semantic=cat||h?.target
+ const n=q.match(/^(?:طيب |ولو |لو |و |واذا |و|اذا |صار |صاروا |كان |عمره |اصبح |اصبحوا |كنا |احنا |هم |عددنا )*(\d{1,2})(?: بس| سنوات| سنه)?$/)
+ if(h?.id==='age'&&n)return route('عمره '+n[1]+' '+(semantic?titleCat[semantic]:''),null)
+ if(h?.id==='size'&&n)return route(n[1]+' طلاب',null)
+ if(cat&&h?.id?.startsWith('files')&&q.split(' ').length<=4&&!/تحدي|عمر|اشرح|تسجيل|شراء|ملعب|سعر/.test(q))return byId('files'+cat)
+ if(h?.id==='age'&&h.years&&cat&&q.split(' ').length<=3&&!/تحدي|ملفات|تسجيل|سعر/.test(q))return route('عمره '+h.years+' '+titleCat[cat],null)
+ if(/بطاري/.test(q)&&/احتياط|بديله|spare/.test(q))return byId('spare')
+ if(/(سعر|اسعار|كم تكلف|بكم|price|cost)/.test(q)&&/حقيب|حقائب|كت|كيت|طقم|اطقم|فيوتشر|فاوندر|مستقبل|مؤسس|روبوت|موتر|محرك|قطعه|قطع|ملعب|حلبه|kit|future|lego|motor/.test(q))return byId('price')
+ if(/fll|اف ال ال/.test(q)&&/مسار|فئات|اقسام|فرق|انواع|اشرح|هي ايش|وش هي|^fll$/.test(q))return byId('league')
+ if(/(control hub|driver station|driver hub|درايفر|كنترول هب|وحده التحكم|محطه القياده)/.test(q)&&(/شبك|شبكه|اتصال|اتصل|يتصل|اقتران|ربط|اقرن|pair|connect|wifi|وايفاي/.test(q)||/وصل|توصيل/.test(q)&&/درايفر|driver|محطه القياده/.test(q))&&!/محرك|سيرفو|كامير|encoder|حساس|بطاري|يد التحكم|gamepad/.test(q)&&!/حكم|يجوز|قانون|مسموح/.test(q))return byId('pair')
+ if(/encoder|انكودر|انكدر|مشفر/.test(q)&&/يقر|تقرا|ما يعمل|مش شغال|ما يشتغل|ما يتغير|صفر|ثابت|مشكله|error|stuck/.test(q))return byId('enc')
+ if(!/انجاز|بورتفو|portfolio|تركيب|تجميع|روبوت جاهز|تسجيل|المحرك|موتور|خطاب/.test(q)&&(/دليل.*(عربي|فيوتشر|مستقبل|مؤسس|فاوندر|استكشاف|ftc|اللعبه)|ملف .*عربي|كتاب.*عربي|rulebook|game manual|دليل المسابقه/.test(q)||cat&&/لينك|ملف |دليل|مانوال|كتاب|كتيب/.test(q)))return byId('files'+(cat||h?.cat||'SA'))
+ if(/موتور|محرك|مواتير|موتر|سيرفو|motor|servo/.test(q)||h?.counts){
+  const plus=/(?:زود|ازود|نزود|نزودها|ازيد|نزيد|زيد|اضيف|نضيف|اضف|ضيف|add|plus) *(?:عليها |عليهم |كمان |بعد )?(واحده?|اثنين|اتنين|ثلاثه?|اربعه?|خمسه?|سته?|سبعه?|ثمانيه?|تسعه?|عشره?|one|two|three|\d{1,2})(?: |$)/.exec(q)
+  if(plus&&!/بدل|بديل|غير|نفس|او |اكثر من|طلاب|طالب|بطاري|كامير|عجل|عضو|درجه|حساس|فريق|ملم|سم |دقيق|ثانيه/.test(q)){
+   let before=q.slice(0,plus.index),after=q.slice(plus.index+plus[0].length)
+   let base=/(محرك|مواتير|موتر|سيرفو|موتور|motor|servo)/.test(before)?drive(before,before,null):h
+   if(base?.counts){
+    let type=/سيرفو|servo/.test(after)?1:/محرك|موتر|موتور|مواتير|motor/.test(after)?0:base.counts.filter(x=>x!==null).length===1?(base.counts[0]!=null?0:1):-1
+    if(type===-1)return {...pack('أي نوع تقصد؟','اذكر عدد القطع الإضافية ونوعها، محركات أم سيرفو؟ لكل نوع حد مستقل.',['R503','I302']),counts:base.counts}
+    let sentence='طيب نضيف '+plus[1].replace('اتنين','اثنين')+(type?' سيرفو':' محركات')
+    return drive(sentence,sentence,base)
+   }
+  }
+ }
+}
+
 function route(text,h){
  const q=interpret(text),has=re=>re.test(q),exact=faq.find(x=>interpret(x.title)===q)
  if(exact)return exact
@@ -509,11 +569,14 @@ function route(text,h){
  if(has(/\b(qa|[a-z]) *\d{1,3}\b|^(طيب )?(المصدر|المرجع|الدليل|وين مكتوب)$/))return
  let cat=has(/مؤسس|موسس|founder|فاوندر/)?'FO':has(/فيوتشر|مستقبل|future/)?'FU':has(/استكشاف|استكشف|اكسبلور|explore/)?'EX':has(/ftc|اف تي سي|التقني|بيوبز|biobuzz/)?'SA':''
  let c=cat||h?.cat||'SA'
+ const follow=continuation(q,h,cat)
+ if(follow)return follow
  const model=q.match(/\b(?:rev )?\d{2,4} \d{4}(?: \d{4})?\b/)
  const dim=has(/ابعاد|طول|قطر|مقاس|حجم|وزن|قياس|كم سم|كم ملي|مواصفات|dimension|specs?|size|diameter|length|weight|shaft|rpm|عمود|سمك|عرض /)
  const motor=has(/موت[و]?ر|مواتر|مواتير|محرك|motor|yellow jacket|جيربوكس/)
  const part=h?.id==='motor'||['yellow','hd','core'].includes(h?.id)
  if(has(/اشتري|اشتريه|نشتري|اشتر[يى]|نطلب|اطلب|متجر|محل |من فين اجيب|من وين اجيب|فين احصل|منين اجيب|buy|order|vendor|شرا[ء]|تنباع|تبيع/)&&!has(/مسموح|يجوز/))return byId('buy')
+ if(model&&has(/مسموح|قانوني|ينفع استخدم|يجوز|اعتماد|معتمد|legal/))return pack('مطابقة رقم المحرك','راجع رقم المحرك والطراز الكامل في جدول R501. أبعاد المحرك أو ورقة الشركة وحدها لا تثبت أهلية استخدامه. تحقق أيضًا من أي تعديلات حسب R504.',['R501','R504','official'])
  if(model||motor&&(dim||has(/عزم|torque|stall|تيار/))||part&&dim&&!has(/كاميرا|حساس|عجله|بطاريه|سيرفو|روبوت|robot|حلبه|ملعب|field|فريق|تسجيل/)||has(/hd hex|core hex|^520[1-4]$|^go ?bilda$/)){
   if(model&&model[0]!=='5203 2402 0019'&&model[0]!=='rev 41 1300')return unknownPart(model[0])
   let id=has(/5203 2402 0019/)?'yellow':has(/rev 41 1300|core hex/)?'core':has(/hd hex/)?'hd':part&&dim&&!has(/gobilda|ريف|rev|rpm|ثاني|اخر|سيرفو/)?h.id:'motor'
@@ -525,14 +588,14 @@ function route(text,h){
  let age=q.match(/(?:عمر\S*|سن\S*|age|aged) *(\d{1,2})\b|\b(\d{1,2}) *(?:سنوات|سنه|years|yrs)/)
  if(age&&!has(/مدرب|كوتش|coach/)){
   let n=Number(age[1]||age[2]),eligible=cats.filter(x=>ageRanges[x][0]<=n&&n<=ageRanges[x][1])
-  return {...byId('age'),title:'عمر '+n+' سنة',body:(eligible.length?'بحسب العمر وحده تنطبق '+eligible.map(x=>titleCat[x]).join('، '):'هذا العمر خارج نطاق الفئات الأربع المنشورة')+'. راجع تاريخ احتساب العمر مع المنظّم.\n'+ages,next:eligible.map(x=>'اشرح تحدي '+titleCat[x])}
+  return {...byId('age'),years:n,target:cat,title:'عمر '+n+' سنة',body:(cat?(eligible.includes(cat)?'نعم، العمر مناسب لفئة ':'العمر خارج نطاق فئة ')+titleCat[cat]+'. ':'')+(eligible.length?'الفئات المناسبة حسب العمر هي '+eligible.map(x=>titleCat[x]).join('، '):'هذا العمر خارج نطاق الفئات الأربع المنشورة')+'. راجع تاريخ احتساب العمر مع المنظّم.\n'+ages,next:eligible.map(x=>'اشرح تحدي '+titleCat[x])}
  }
  if(has(/كاميرا|سيرفو|حساس|بطاريه|عجله|servo|sensor|camera|wheel/)&&dim&&!motor&&!has(/روبوت|robot/))return unknownPart('')
  if(has(/اعمار|عمري|عمر |العمر|العمري|سن القبول|age group|ages|كم سنه/) &&!has(/مدرب|كوتش/))return byId('age')
  let members=q.match(/(?:^| )(\d{1,2}) *(?:طلاب|طالبات|طالب|اشخاص|اعضاء|لاعبين|بنات|اولاد|students?|members?)(?: |$)/)
  if(members&&!has(/مقابله|قياده|منطقه|ملعب|تحالف|حكام|الفحص/)){
  let n=Number(members[1])
- return {...byId('size'),title:n<4?'تحتاجون '+(4-n)+' لإكمال الحد الأدنى':n>8?'العدد يتجاوز حد التسجيل بـ '+(n-8):'العدد مناسب للتسجيل المحلي',body:groupSize}
+ return {...byId('size'),members:n,title:n===3?'تحتاجون إلى عضو إضافي':n<4?'الحد الأدنى أربعة طلاب':n>8?'العدد يتجاوز حد التسجيل بـ '+(n-8):'العدد مناسب للتسجيل المحلي',body:groupSize}
  }
  if(has(/خطاب|اعتماد المدرب|تفويض|ختم المدرسه/))return byId('letter')
  if(has(/رسوم|التكلفه|بكم التسجيل|قفل التسجيل|نهايه التسجيل|متي.*تسجيل|اخر موعد|deadline|fees/))return byId('payment')
@@ -549,7 +612,7 @@ function route(text,h){
  const build=has(/تركيب|اركب|نركب|ركب|تجهيز|اجهز|نجهز|ابني|نبني|بناء|تجميع|اجمع|نجمع|build|setup|set up|assembl|اسوي|نسوي|نصمم|نصنع|اصنع/)
  if(field&&has(/اعيد|نعيد|اعاده ضبط|reset/)&&c==='SA')return byId('resetField')
  if(field&&(build||has(/دليل|pdf/)))return byId('field'+c)
- if(has(/توصيل|اوصل|نوصل|اسلاك|wiring|wire |اشبك|نشبك/) &&!has(/مسموح|يحق|ينفع|قانون|يجوز|كامير/))return byId('wire')
+ if(has(/توصيل|اوصل|نوصل|اسلاك|wiring|wire |اشبك|نشبك/) &&!has(/مسموح|يحق|ينفع|قانون|يجوز|كامير|حساس|sensor|يد التحكم|مشفر|درايفر|driver|بطاري|سيرفو|encoder/))return byId('wire')
  if(has(/مكونات|كومبوننت|كومبونت|كمبوننت|ايش احتاج|وش احتاج|components|starter kit|قطع الروبوت|ستارتر كت/))return byId(c==='SA'?'kit':'game'+c)
  if(build&&has(/روبوت|ربوت|الروبوت|مكينم|ميكانوم|mecanum|قاعدة|قاعده|robot|go ?bilda|شاسيه|شاصي|starterbot/)&&!has(/مسموح|يجوز|كامير|محرك|motor|سيرفو|بطاري/))return byId(c==='SA'?'build':'game'+c)
  if(has(/blocks|بلوكات|كيف ابرمج الروبوت$|كيف نبدا البرمجه/) &&!has(/حساس|كاميرا|imu|encoder|sensor|vision|apriltag/))return byId('blocks')
@@ -584,7 +647,7 @@ async function catalogOnline(){
  let paths
  try{paths=JSON.parse(await readOnline('https://api.github.com/repos/'+repoBase+'/git/trees/main?recursive=1')).tree.map(x=>x.path)}
  catch{paths=JSON.parse(await readOnline('https://data.jsdelivr.com/v1/package/gh/'+repoBase+'@main/flat')).files.map(x=>x.name.slice(1))}
- return catalogCache=paths.filter(p=>/^docs\/source\/[\w./ -]+\.rst$/.test(p)&&!/archiv|season|deprecated|legacy|histor|game_manual|20\d\d|beta_testing/i.test(p))
+ return catalogCache=paths.filter(p=>/^docs\/source\/[\w./ -]+\.rst$/.test(p)&&!/event_streaming|archiv|season|deprecated|legacy|histor|game_manual|20\d\d|beta_testing/i.test(p))
 }
 async function research(box,s,ticket){
  const words=techWords(repair(s)).filter(w=>lexicon.some(x=>x[1].split(' ').includes(w))||/^(sdk|pid|i2c|ftclib|uhf|usb|odometry|uvc|wifi|opmode|mecanum|tensorflow|eocv|servo|sensors|gamepad|motor|apriltag|joystick|imu|limelight)$/.test(w))
@@ -795,7 +858,7 @@ async function processQuestion(question){
  const routed=route(question,context)||route(raw,context)
  if(!permitted(clean(question),context,routed)&&!cards.some(c=>clean(c[1])===clean(raw)))return clarify(box)
  if(context?.example&&/^(طيب )?(اعطني |ابي |عطني )?مثال$/.test(clean(question))){add(box,'div',context.example);return}
- const direct=!routed&&/odometry|tensorflow|i2c|opmode|pid controller|sdk|limelight|انكودر|مشفر|encoder|imu|ابريل تا|april ?tag|معاير|calibrat|firmware|تحديث.*هب|احدث.*هب|telemetry|opencv|كيف (ابر?مج|استخدم|افعل|اسوي).*حساس|كيف.*(كامير|sensor|vision|android studio)|ابحث (عن|في)/i.test(clean(question))&&!/مسموح|حكم|يجوز|قانون|qa\d|[a-z]\d{3}/i.test(question)
+ const direct=!routed&&/odometry|tensorflow|i2c|opmode|pid controller|sdk|limelight|(?:اوصل|اشبك|نوصل|توصيل).*(?:كامير|حساس|sensor|يد التحكم|مشفر|درايفر|driver|بطاري|سيرفو|encoder)|انكودر|مشفر|encoder|imu|ابريل تا|april ?tag|معاير|calibrat|firmware|تحديث.*هب|احدث.*هب|telemetry|opencv|كيف (ابر?مج|استخدم|افعل|اسوي).*حساس|كيف.*(كامير|sensor|vision|android studio)|ابحث (عن|في)/i.test(clean(question))&&!/مسموح|حكم|يجوز|قانون|qa\d|[a-z]\d{3}/i.test(question)
  if(direct){context=null;previous=question;last='';await research(box,question,turn);return}
  const specific=routed||smart(question,context)||smart(raw,context)||smart(interpret(question),context)
  if(specific){
